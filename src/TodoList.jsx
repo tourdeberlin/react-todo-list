@@ -5,16 +5,21 @@ const TodoList = () => {
     { id: 1, text: "task1", completed: false },
     { id: 2, text: "task2", completed: true },
   ]);
-  const [input, setInput] = useState("");
+  const [inputValue, setInputValue] = useState("");
+  const [editingId, setEditingId] = useState(null);
+  const [editingValue, setEditingValue] = useState("");
 
   function addTask() {
+    if (!inputValue.trim()) return;
+
     const newTask = {
       id: Date.now(),
-      text: input,
+      text: inputValue,
       completed: false,
     };
-    setTasks([...tasks, newTask]);
-    setInput("");
+
+    setTasks((t) => [...t, newTask]);
+    setInputValue("");
   }
 
   function deleteTask(id) {
@@ -46,7 +51,7 @@ const TodoList = () => {
     }
   }
 
-  function makeTaskDone(id) {
+  function toggleTask(id) {
     const newTasks = tasks.map((task) => {
       if (task.id === id) {
         return {
@@ -60,6 +65,83 @@ const TodoList = () => {
     setTasks(newTasks);
   }
 
+  function startEditing(task) {
+    setEditingId(task.id);
+    setEditingValue(task.text);
+  }
+
+  function saveTask(id) {
+    if (!editingValue.trim()) return;
+
+    const newTasks = tasks.map((task) => {
+      if (task.id === id) {
+        return {
+          ...task,
+          text: editingValue,
+        };
+      } else {
+        return task;
+      }
+    });
+    setTasks(newTasks);
+    setEditingId(null);
+  }
+
+  function cancelEditing() {
+    setEditingId(null);
+    setEditingValue("");
+  }
+
+  function renderTasks(completed) {
+    return tasks
+      .filter((task) => task.completed === completed)
+      .map((task) => (
+        <li key={task.id}>
+          {task.id !== editingId ? (
+            <>
+              <span className="text" onClick={() => startEditing(task)}>
+                {task.text}
+              </span>
+              <button
+                className="delete-btn"
+                onClick={() => deleteTask(task.id)}
+              >
+                Delete
+              </button>
+              <button className="move-btn" onClick={() => moveTaskUp(task)}>
+                ☝️
+              </button>
+              <button className="move-btn" onClick={() => moveTaskDown(task)}>
+                👇
+              </button>
+              <button className="done-btn" onClick={() => toggleTask(task.id)}>
+                Done
+              </button>
+            </>
+          ) : (
+            <>
+              <input
+                value={editingValue}
+                onChange={(e) => setEditingValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    saveTask(task.id);
+                  }
+
+                  if (e.key === "Escape") {
+                    cancelEditing();
+                  }
+                }}
+              />
+              <button onClick={() => saveTask(task.id)} className="save-btn">
+                Save
+              </button>
+            </>
+          )}
+        </li>
+      ));
+  }
+
   return (
     <div className="to-do-list">
       <h1>To-Do List</h1>
@@ -68,73 +150,18 @@ const TodoList = () => {
         <input
           type="text"
           placeholder="Enter a task..."
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
         />
         <button className="add-btn" onClick={addTask}>
           Add
         </button>
       </div>
 
-      <ol>
-        {tasks.map((task) => {
-          if (!task.completed) {
-            return (
-              <li key={task.id}>
-                <span className="text">{task.text}</span>
-                <button
-                  className="delete-btn"
-                  onClick={() => deleteTask(task.id)}
-                >
-                  Delete
-                </button>
+      <ol>{renderTasks(false)}</ol>
 
-                <button className="move-btn" onClick={() => moveTaskUp(task)}>
-                  ☝️
-                </button>
-                <button className="move-btn" onClick={() => moveTaskDown(task)}>
-                  👇
-                </button>
-                <button
-                  className="done-btn"
-                  onClick={() => makeTaskDone(task.id)}
-                >
-                  Done
-                </button>
-              </li>
-            );
-          }
-        })}
-      </ol>
       <h2>Completed Tasks</h2>
-      {tasks.map((task) => {
-        if (task.completed) {
-          return (
-            <li key={task.id}>
-              <span className="text">{task.text}</span>
-              <button
-                className="delete-btn"
-                onClick={() => deleteTask(task.id)}
-              >
-                Delete
-              </button>
-
-              <button className="move-btn" onClick={() => moveTaskUp(task)}>
-                ☝️
-              </button>
-              <button className="move-btn" onClick={() => moveTaskDown(task)}>
-                👇
-              </button>
-              <button
-                className="done-btn"
-                onClick={() => makeTaskDone(task.id)}
-              >
-                Done
-              </button>
-            </li>
-          );
-        }
-      })}
+      <ol>{renderTasks(true)}</ol>
     </div>
   );
 };
